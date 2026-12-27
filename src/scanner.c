@@ -15,6 +15,7 @@ enum TokenType {
     BLOCK_COMMENT_CONTENT,
     LINE_DOC_CONTENT,
     BEFORE_MATCH_BLOCK,
+    MISSING_ARROW, // Inserted only by parser error recovery.
     ERROR_SENTINEL
 };
 

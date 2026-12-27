@@ -78,6 +78,9 @@ module.exports = grammar({
     $._block_comment_content,
     $._line_doc_content,
     $._before_match_block,
+    // Never emitted. A split arrow must produce a MISSING token, even
+    // when the characters are separated only by an extra (a comment).
+    $._missing_arrow,
     $._error_sentinel,
   ],
 
@@ -781,7 +784,8 @@ module.exports = grammar({
       '>',
     ),
 
-    function_type: $ => seq(
+    // Reduce before subtraction in `value as fn() - offset`.
+    function_type: $ => prec.left(seq(
       optional($.for_lifetimes),
       prec(PREC.call, seq(
         choice(
@@ -796,7 +800,14 @@ module.exports = grammar({
         ),
         field('parameters', $.parameters),
       )),
-      optional(seq('->', field('return_type', $._type))),
+      optional(seq($._return_arrow, field('return_type', $._type))),
+    )),
+
+    // After an unfinished parameter list the lexer can see just '-'
+    // instead of '->'. Allow recovery to insert ')' before that lookahead.
+    _return_arrow: $ => choice(
+      '->',
+      seq('-', '>', alias($._missing_arrow, '->')),
     ),
 
     tuple_type: $ => seq(
@@ -1264,7 +1275,7 @@ module.exports = grammar({
     match_arm: $ => prec.right(seq(
       repeat(choice($.attribute_item, $.inner_attribute_item)),
       field('pattern', $.match_pattern),
-      '=>',
+      $._match_arrow,
       choice(
         seq(field('value', $._complete_expression), ','),
         field('value', prec(1, $._expression_ending_with_block)),
@@ -1274,9 +1285,15 @@ module.exports = grammar({
     last_match_arm: $ => seq(
       repeat(choice($.attribute_item, $.inner_attribute_item)),
       field('pattern', $.match_pattern),
-      '=>',
+      $._match_arrow,
       field('value', $._complete_expression),
       optional(','),
+    ),
+
+    // Keep a split arrow local to the arm. Prefer ordinary '=' in a guard.
+    _match_arrow: $ => choice(
+      '=>',
+      seq(token(prec(-1, '=')), '>', alias($._missing_arrow, '=>')),
     ),
 
     match_pattern: $ => seq(
