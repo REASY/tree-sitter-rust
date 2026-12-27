@@ -90,4 +90,41 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_recovery_preserves_following_function_ranges() {
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+
+        for (item, following) in [
+            (
+                "fn f(){ match p { &Foo { 0: Some(ref v), .. } =/*c*/> v, _ => return } }",
+                "fn sentinel() {}",
+            ),
+            (
+                "fn f(){ match p { V::A { #[cfg(unix)] 0: x, 1: ref y } =/*c*/> x } }",
+                "fn sentinel() {}",
+            ),
+            (
+                "const default: fn(i32 -> i32 = id;",
+                "pub fn f() {}\nfn sentinel() {}",
+            ),
+        ] {
+            let source = format!("{item}\n{following}");
+            let tree = parser.parse(&source, None).unwrap();
+            let root = tree.root_node();
+            let first = root.named_child(0).unwrap();
+            assert!(first.has_error());
+            assert_eq!(first.byte_range(), 0..item.len());
+            assert_eq!(root.named_child_count(), 1 + following.lines().count());
+            let mut start = item.len() + 1;
+            for (i, line) in following.lines().enumerate() {
+                let function = root.named_child(i + 1).unwrap();
+                assert_eq!(function.kind(), "function_item");
+                assert!(!function.has_error());
+                assert_eq!(function.byte_range(), start..start + line.len());
+                start += line.len() + 1;
+            }
+        }
+    }
 }

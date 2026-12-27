@@ -174,3 +174,152 @@ fn next() {}
     name: (identifier)
     parameters: (parameters)
     body: (block)))
+
+================================================================================
+Split arrow after a reference pattern
+================================================================================
+
+fn f() {
+    match p {
+        &Foo { 0: Some(ref v), .. } =/*c*/> v,
+        _ => return
+    }
+}
+
+fn sentinel() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (match_expression
+          value: (identifier)
+          body: (match_block
+            (match_arm
+              pattern: (match_pattern
+                (reference_pattern
+                  (struct_pattern
+                    type: (type_identifier)
+                    (field_pattern
+                      name: (integer_literal)
+                      pattern: (tuple_struct_pattern
+                        type: (identifier)
+                        (ref_pattern
+                          (identifier))))
+                    (remaining_field_pattern))))
+              (block_comment)
+              (MISSING "=>")
+              value: (identifier))
+            (match_arm
+              pattern: (match_pattern)
+              value: (return_expression)))))))
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block)))
+
+================================================================================
+Split arrow in the final match arm
+================================================================================
+
+fn f() {
+    match p {
+        V::A {
+            #[cfg(unix)]
+            0: x,
+            1: ref y
+        } =/*c*/> x
+    }
+}
+
+fn sentinel() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (match_expression
+          value: (identifier)
+          body: (match_block
+            (match_arm
+              pattern: (match_pattern
+                (struct_pattern
+                  type: (scoped_type_identifier
+                    path: (identifier)
+                    name: (type_identifier))
+                  (field_pattern
+                    (attribute_item
+                      (attribute
+                        (identifier)
+                        arguments: (token_tree
+                          (identifier))))
+                    name: (integer_literal)
+                    pattern: (identifier))
+                  (field_pattern
+                    name: (integer_literal)
+                    pattern: (ref_pattern
+                      (identifier)))))
+              (block_comment)
+              (MISSING "=>")
+              value: (identifier)))))))
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block)))
+
+================================================================================
+Missing parenthesis before a function pointer return type
+================================================================================
+
+const default: fn(i32 -> i32 = id;
+
+pub fn f() {}
+
+fn sentinel() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (const_item
+    name: (identifier)
+    type: (function_type
+      parameters: (parameters
+        (primitive_type)
+        (MISSING ")"))
+      return_type: (primitive_type))
+    value: (identifier))
+  (function_item
+    (visibility_modifier)
+    name: (identifier)
+    parameters: (parameters)
+    body: (block))
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block)))
+
+================================================================================
+Split arrow in a function pointer type
+================================================================================
+
+type Callback = fn(i32) -/*c*/> i32;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_item
+    name: (type_identifier)
+    type: (function_type
+      parameters: (parameters
+        (primitive_type))
+      (block_comment)
+      (MISSING "->")
+      return_type: (primitive_type))))

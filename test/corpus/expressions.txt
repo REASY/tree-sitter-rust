@@ -1637,3 +1637,21 @@ let a = &raw const b;
     (identifier)
     (reference_expression
       (identifier))))
+
+================================================================================
+Subtraction following a cast to a function pointer
+================================================================================
+
+let x = f as fn() - n;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (let_declaration
+    pattern: (identifier)
+    value: (binary_expression
+      left: (type_cast_expression
+        value: (identifier)
+        type: (function_type
+          parameters: (parameters)))
+      right: (identifier))))
